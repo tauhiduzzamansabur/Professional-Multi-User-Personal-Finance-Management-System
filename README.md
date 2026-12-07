@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # HisabTrack
 
 HisabTrack is a multi-user personal and family finance web application built with Django, Django REST Framework, PostgreSQL, server-rendered templates, Bootstrap, and a responsive custom design.
@@ -100,3 +101,6 @@ Install Docker Compose, GnuPG, and gzip on the VPS. Set `BACKUP_ENCRYPTION_PASSP
 ## Architecture and Security Notes
 
 See [`docs/architecture.md`](docs/architecture.md), [`docs/security.md`](docs/security.md), and [`docs/api.md`](docs/api.md). Monetary values use `DecimalField`; financial writes go through atomic service functions. Workspace authorization is enforced server-side. Posted transactions are never hard-deleted or edited; corrections append a reasoned reversal record and remain auditable.
+=======
+# Professional-Multi-User-Personal-Finance-Management-System
+>>>>>>> 7f7ab6b77ac87f9900b1627a5cb32dbd05506caf
