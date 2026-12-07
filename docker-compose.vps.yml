@@ -1,0 +1,5 @@
+services:
+  web:
+    image: ${IMAGE_NAME:?Set IMAGE_NAME to the published HisabTrack image}
+    environment:
+      MIGRATE_ON_START: "0"

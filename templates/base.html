@@ -1,0 +1,65 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>{% block title %}HisabTrack{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  <link href="{% static 'css/responsive-type.css' %}" rel="stylesheet">
+  <link href="{% static 'css/workflow.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark"><i class="bi bi-bar-chart-line-fill"></i></span><span>hisab<span class="brand-light">track</span></span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    {% if workspace_memberships %}<div class="workspace-switcher">
+      <form method="post" action="{% url 'switch_workspace' active_workspace.pk %}" id="workspace-form">{% csrf_token %}
+        <select class="form-select form-select-sm" aria-label="Active workspace" onchange="this.form.action='/workspace/'+this.value+'/switch/';this.form.submit()">
+        {% for membership in workspace_memberships %}<option value="{{ membership.workspace.pk }}" {% if membership.workspace.pk == active_workspace.pk %}selected{% endif %}>{{ membership.workspace.name }}</option>{% endfor %}
+        </select>
+      </form>
+      <span class="workspace-kind">{{ active_workspace.get_kind_display }}</span>
+    </div>{% endif %}
+    <div class="nav-caption">OVERVIEW</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      <a href="{% url 'transactions' %}" class="nav-link {% if request.resolver_match.url_name == 'transactions' %}active{% endif %}"><i class="bi bi-arrow-left-right"></i>Transactions</a>
+      <a href="{% url 'accounts' %}" class="nav-link {% if request.resolver_match.url_name == 'accounts' or request.resolver_match.url_name == 'transfer' %}active{% endif %}"><i class="bi bi-wallet2"></i>Accounts</a>
+      <a href="{% url 'budgets' %}" class="nav-link {% if request.resolver_match.url_name == 'budgets' %}active{% endif %}"><i class="bi bi-pie-chart"></i>Budgets & goals</a>
+      <a href="{% url 'categories' %}" class="nav-link {% if request.resolver_match.url_name == 'categories' %}active{% endif %}"><i class="bi bi-tags"></i>Categories</a>
+    </nav>
+    <div class="nav-caption nav-caption-spaced">YOUR SPACE</div>
+    <nav class="side-nav" aria-label="Workspace navigation">
+      <a href="{% url 'family' %}" class="nav-link {% if request.resolver_match.url_name == 'family' %}active{% endif %}"><i class="bi bi-people"></i>Family</a>
+      <a href="{% url 'export_transactions' %}" class="nav-link"><i class="bi bi-download"></i>Export data</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="help-note"><i class="bi bi-shield-check"></i><span>Your finances stay private to this workspace.</span></div>
+      <a class="user-block" href="{% url 'profile' %}"><span class="avatar">{{ user.first_name|default:user.username|slice:':1'|upper }}</span><span class="user-meta"><strong>{{ user.first_name|default:user.username }}</strong><small>{{ user.email }}</small></span><i class="bi bi-three-dots"></i></a>
+      <form method="post" action="{% url 'logout' %}" class="logout-form">{% csrf_token %}<button class="logout-link" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><button class="mobile-menu" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list"></i></button><div class="breadcrumb-label">Personal finance <i class="bi bi-chevron-right"></i> <strong>{% block page_name %}Dashboard{% endblock %}</strong></div><div class="topbar-right"><span class="live-indicator"><span></span> All changes saved</span><a href="{% url 'profile' %}" class="top-avatar" aria-label="Profile settings">{{ user.first_name|default:user.username|slice:':1'|upper }}</a></div></header>
+    <section class="page-content">
+      {% if messages %}<div class="message-stack">{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button></div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+{% else %}{% block auth_content %}{% endblock %}{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

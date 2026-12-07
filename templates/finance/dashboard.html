@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard · HisabTrack{% endblock %}
+{% block page_name %}Dashboard{% endblock %}
+{% block extra_head %}<link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="dash-welcome">
+  <div class="dash-welcome-copy">
+    <div class="dash-kicker"><span class="dash-live-dot"></span>{{ workspace.get_kind_display }} workspace <span class="dash-kicker-divider">/</span> {{ workspace.name }}</div>
+    <h1>Good to see you, {{ user.first_name|default:user.username }}.</h1>
+    <p>Your financial snapshot for {% now "F Y" %}. A little clarity goes a long way.</p>
+  </div>
+  <div class="dash-welcome-actions">
+    <a class="button button-primary dash-add-button" href="{% url 'transactions' %}#add-transaction"><i class="bi bi-plus-lg"></i> Add transaction</a>
+    <a class="dash-secondary-action" href="{% url 'accounts' %}"><i class="bi bi-wallet2"></i> Accounts</a>
+  </div>
+  <span class="dash-welcome-orb dash-orb-one"></span><span class="dash-welcome-orb dash-orb-two"></span>
+</div>
+
+<section class="dash-metrics" aria-label="Monthly financial summary">
+  <article class="dash-metric dash-metric-balance">
+    <div class="dash-metric-top"><span>Total balance</span><span class="dash-metric-icon"><i class="bi bi-wallet2"></i></span></div>
+    <div class="dash-metric-value">{{ workspace.currency }} {{ balance|floatformat:2 }}</div>
+    <div class="dash-metric-note"><i class="bi bi-shield-check"></i> Across {{ accounts|length }} active account{{ accounts|length|pluralize }}</div>
+  </article>
+  <article class="dash-metric">
+    <div class="dash-metric-top"><span>Income</span><span class="dash-metric-icon dash-icon-green"><i class="bi bi-arrow-down-left"></i></span></div>
+    <div class="dash-metric-value">{{ workspace.currency }} {{ income|floatformat:2 }}</div>
+    <div class="dash-metric-note">Received this month</div>
+  </article>
+  <article class="dash-metric">
+    <div class="dash-metric-top"><span>Expenses</span><span class="dash-metric-icon dash-icon-coral"><i class="bi bi-arrow-up-right"></i></span></div>
+    <div class="dash-metric-value">{{ workspace.currency }} {{ expenses|floatformat:2 }}</div>
+    <div class="dash-metric-note">Spent this month</div>
+  </article>
+  <article class="dash-metric">
+    <div class="dash-metric-top"><span>Net cash flow</span><span class="dash-metric-icon dash-icon-gold"><i class="bi bi-activity"></i></span></div>
+    <div class="dash-metric-value {% if savings < 0 %}dash-negative{% else %}dash-positive{% endif %}">{{ workspace.currency }} {{ savings|floatformat:2 }}</div>
+    <div class="dash-metric-note">Income minus expenses</div>
+  </article>
+</section>
+
+<div class="dash-grid dash-grid-overview">
+  <section class="dash-card dash-cashflow-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">YOUR TRENDS</span><h2>Cash flow</h2><p>Income and expenses over the last six months</p></div>
+      <span class="dash-period"><i class="bi bi-calendar3"></i> 6 months</span>
+    </div>
+    <div class="dash-cashflow-chart"><canvas id="cashflow-chart" aria-label="Bar chart comparing income and expense by month" role="img"></canvas></div>
+    {% if not transaction_count %}<div class="dash-chart-hint"><i class="bi bi-info-circle"></i> Add your first transaction to start seeing your trends.</div>{% endif %}
+  </section>
+
+  <section class="dash-card dash-spending-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">THIS MONTH</span><h2>Spending by category</h2><p>See what your expenses add up to</p></div>
+    </div>
+    {% if spending_data %}
+      <div class="dash-spending-total"><span>Total spent</span><strong>{{ workspace.currency }} {{ expenses|floatformat:2 }}</strong></div>
+      <div class="dash-donut-wrap"><canvas id="spending-chart" aria-label="Doughnut chart showing spending by category" role="img"></canvas></div>
+      <div class="dash-legend-list" id="dash-spending-legend"></div>
+    {% else %}
+      <div class="dash-empty-visual"><span><i class="bi bi-pie-chart"></i></span><strong>No spending to break down yet</strong><p>Your categories will appear here after you record an expense.</p></div>
+      <a class="dash-inline-link" href="{% url 'transactions' %}#add-transaction">Record an expense <i class="bi bi-arrow-right"></i></a>
+    {% endif %}
+  </section>
+</div>
+
+<div class="dash-grid dash-grid-activity">
+  <section class="dash-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">YOUR MONEY</span><h2>Accounts</h2><p>Balances across your active accounts</p></div>
+      <a href="{% url 'accounts' %}" class="dash-heading-link">All accounts <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    <div class="dash-account-list">
+      {% for account in accounts|slice:':4' %}
+        <div class="dash-account-row">
+          <span class="dash-account-icon {% cycle 'dash-account-green' 'dash-account-gold' 'dash-account-coral' 'dash-account-blue' %}"><i class="bi {% if account.kind == 'bank' %}bi-bank{% elif account.kind == 'wallet' %}bi-phone{% elif account.kind == 'credit' %}bi-credit-card{% else %}bi-cash-stack{% endif %}"></i></span>
+          <span class="dash-account-name"><strong>{{ account.name }}</strong><small>{{ account.get_kind_display }}</small></span>
+          <strong class="dash-account-amount">{{ workspace.currency }} {{ account.balance|floatformat:2 }}</strong>
+        </div>
+      {% empty %}
+        <div class="dash-empty-row"><i class="bi bi-wallet2"></i><span>No accounts yet</span><a href="{% url 'accounts' %}">Add your first account</a></div>
+      {% endfor %}
+    </div>
+    {% if accounts %}<a class="dash-card-footer-link" href="{% url 'accounts' %}">Manage accounts <i class="bi bi-arrow-right"></i></a>{% endif %}
+  </section>
+
+  <section class="dash-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">LATEST ACTIVITY</span><h2>Recent transactions</h2><p>Your latest money in and out</p></div>
+      <a href="{% url 'transactions' %}" class="dash-heading-link">View all <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="dash-transaction-list">
+      {% for entry in recent_transactions %}
+        <div class="dash-transaction-row">
+          <span class="dash-transaction-icon {% if entry.kind == 'income' %}dash-account-green{% else %}dash-account-coral{% endif %}"><i class="bi {% if entry.kind == 'income' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+          <span class="dash-transaction-copy"><strong>{{ entry.description }}</strong><small>{{ entry.category.name }} <span>·</span> {{ entry.occurred_on|date:'M j' }}</small></span>
+          <strong class="dash-transaction-amount {% if entry.kind == 'income' %}dash-positive{% endif %}">{% if entry.kind == 'expense' %}−{% else %}+{% endif %}{{ workspace.currency }} {{ entry.amount|floatformat:2 }}</strong>
+        </div>
+      {% empty %}
+        <div class="dash-empty-row"><i class="bi bi-arrow-left-right"></i><span>Your ledger starts with one entry</span><a href="{% url 'transactions' %}#add-transaction">Add your first transaction</a></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="dash-grid dash-grid-planning">
+  <section class="dash-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">STAY ON TRACK</span><h2>This month’s budgets</h2><p>Keep an eye on your spending limits</p></div>
+      <a href="{% url 'budgets' %}" class="dash-heading-link">Manage <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    {% for budget in budgets %}
+      <div class="dash-progress-item">
+        <div class="dash-progress-heading"><span><strong>{{ budget.name }}</strong><small>{{ budget.category.name|default:"All categories" }}</small></span><strong>{{ workspace.currency }} {{ budget.spent|floatformat:0 }} <span>/ {{ budget.monthly_limit|floatformat:0 }}</span></strong></div>
+        <div class="dash-progress-track"><span class="{% if budget.progress_percent >= 90 %}dash-progress-warning{% endif %}" style="width: {{ budget.progress_percent }}%"></span></div>
+        <div class="dash-progress-caption">{{ budget.progress_percent }}% used</div>
+      </div>
+    {% empty %}
+      <div class="dash-empty-planning"><span><i class="bi bi-sliders"></i></span><p>No budgets for {% now "F" %} yet.</p><a href="{% url 'budgets' %}">Create a monthly budget <i class="bi bi-arrow-right"></i></a></div>
+    {% endfor %}
+  </section>
+
+  <section class="dash-card">
+    <div class="dash-card-heading">
+      <div><span class="dash-section-kicker">YOUR NEXT MILESTONE</span><h2>Savings goals</h2><p>Small steps toward bigger plans</p></div>
+      <a href="{% url 'budgets' %}" class="dash-heading-link">View goals <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    {% for goal in goals %}
+      <div class="dash-progress-item dash-goal-item">
+        <div class="dash-progress-heading"><span><strong>{{ goal.name }}</strong><small>{% if goal.target_date %}Target {{ goal.target_date|date:'M Y' }}{% else %}Savings goal{% endif %}</small></span><strong>{{ goal.progress_percent }}%</strong></div>
+        <div class="dash-progress-track dash-goal-track"><span style="width: {{ goal.progress_percent }}%"></span></div>
+        <div class="dash-progress-caption">{{ workspace.currency }} {{ goal.current_amount|floatformat:0 }} saved <span>of {{ workspace.currency }} {{ goal.target_amount|floatformat:0 }}</span></div>
+      </div>
+    {% empty %}
+      <div class="dash-empty-planning"><span><i class="bi bi-bullseye"></i></span><p>No savings goals yet.</p><a href="{% url 'budgets' %}">Set your first savings goal <i class="bi bi-arrow-right"></i></a></div>
+    {% endfor %}
+  </section>
+</div>
+{{ month_labels|json_script:'month-labels' }}{{ income_data|json_script:'income-values' }}{{ expense_data|json_script:'expense-values' }}{{ spending_data|json_script:'spending-values' }}
+{% endblock %}
+{% block extra_scripts %}<script>HisabCharts.initDashboard();</script>{% endblock %}

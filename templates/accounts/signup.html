@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Create account · HisabTrack{% endblock %}
+{% block auth_content %}
+<main class="auth-layout">
+  <section class="auth-story">
+    <a class="brand brand-inverse" href="{% url 'signup' %}"><span class="brand-mark"><i class="bi bi-bar-chart-line-fill"></i></span><span>hisab<span class="brand-light">track</span></span></a>
+    <div class="auth-story-copy">
+      <div class="eyebrow">A BETTER MONEY ROUTINE STARTS HERE</div>
+      <h1>Build a life<br>in balance.</h1>
+      <p>Start with your own private space. Invite family when you’re ready.</p>
+      <div class="auth-proof"><i class="bi bi-shield-lock"></i> Your personal finances remain yours.</div>
+    </div>
+    <span class="story-orbit orbit-one"></span><span class="story-orbit orbit-two"></span>
+  </section>
+  <section class="auth-main">
+    <div class="auth-form-wrap">
+      <div class="eyebrow">GET STARTED</div>
+      <h2>Create your account</h2>
+      <p class="auth-subtitle">Just your name, email, and a password. We’ll set up your private workspace.</p>
+      {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="field-wrap">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            {% if field.name == 'email' and field.errors %}<small class="form-help"><a href="{% url 'resend_verification' %}">Resend the verification email</a> for an account you already created.</small>{% endif %}
+            {% if field.help_text %}<small class="form-help">{{ field.help_text|safe }}</small>{% endif %}
+          </div>
+        {% endfor %}
+        <button class="button button-primary auth-submit" type="submit">Create account <i class="bi bi-arrow-right"></i></button>
+      </form>
+      <div class="auth-foot">Already have an account? <a href="{% url 'login' %}">Sign in</a></div>
+    </div>
+  </section>
+</main>
+{% endblock %}

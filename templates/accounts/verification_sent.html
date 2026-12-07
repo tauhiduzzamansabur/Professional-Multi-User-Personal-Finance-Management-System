@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Check your email · HisabTrack{% endblock %}
+{% block auth_content %}
+<main class="auth-layout">
+  <section class="auth-story">
+    <a class="brand brand-inverse" href="{% url 'login' %}"><span class="brand-mark"><i class="bi bi-bar-chart-line-fill"></i></span><span>hisab<span class="brand-light">track</span></span></a>
+    <div class="auth-story-copy">
+      <div class="eyebrow">ONE LAST STEP</div>
+      <h1>Verify your<br>email address.</h1>
+      {% if not email_sent %}
+        <p>Your account is saved. Confirm your email to activate your private finance workspace.</p>
+      {% elif email_uses_console_backend %}
+        <p>The verification message is available in your development server logs.</p>
+      {% else %}
+        <p>We sent an activation link so we can keep your financial workspace tied to the right person.</p>
+      {% endif %}
+    </div>
+  </section>
+  <section class="auth-main">
+    <div class="auth-form-wrap">
+      <span class="family-illustration"><i class="bi bi-envelope-check"></i></span>
+      {% if not email_sent %}
+        <div class="eyebrow mt-4">EMAIL NOT SENT</div>
+        <h2>Your account is created</h2>
+        <p class="auth-subtitle">We couldn’t connect to the email server, so your account is saved but not active yet. Check the SMTP mail settings and try again.</p>
+      {% elif email_uses_console_backend %}
+        <div class="eyebrow mt-4">DEVELOPMENT EMAIL</div>
+        <h2>Email prepared for development</h2>
+        <p class="auth-subtitle">Development email only: no message was sent to your inbox. Use the verification link below to activate your account.</p>
+        {% if verification_url %}
+          <a class="button button-primary auth-submit" href="{{ verification_url }}">Open verification link <i class="bi bi-arrow-right"></i></a>
+          <p class="form-help"><a href="{{ verification_url }}">{{ verification_url }}</a></p>
+        {% endif %}
+      {% else %}
+        <div class="eyebrow mt-4">CHECK YOUR INBOX</div>
+        <h2>Verification email sent</h2>
+        <p class="auth-subtitle">We sent an activation link to <strong>{{ email }}</strong>. Open it and confirm to sign in.</p>
+      {% endif %}
+      <p class="auth-foot">Didn't receive it? <a href="{% url 'resend_verification' %}">Request another verification email</a></p>
+      <div class="auth-foot">Already verified? <a href="{% url 'login' %}">Sign in</a></div>
+    </div>
+  </section>
+</main>
+{% endblock %}

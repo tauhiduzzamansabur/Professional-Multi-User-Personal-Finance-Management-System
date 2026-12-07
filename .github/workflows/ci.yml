@@ -1,0 +1,60 @@
+name: HisabTrack CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test accounts --verbosity 1
+      - run: python manage.py test finance --verbosity 1
+      - run: python manage.py migrate --noinput
+      - run: python manage.py migrate --check
+      - run: docker build -t hisabtrack:test .
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_VPS_DEPLOY == 'true'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
+      - uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd ${{ secrets.VPS_APP_PATH }}
+            echo '${{ secrets.GHCR_READ_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+            export IMAGE_NAME=ghcr.io/${{ github.repository }}:latest
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml pull web
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml run --rm web python manage.py migrate --noinput
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --no-build --remove-orphans
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml ps
+            docker image prune -f

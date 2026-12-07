@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Sign in · HisabTrack{% endblock %}
+{% block auth_content %}
+<main class="auth-layout">
+  <section class="auth-story">
+    <a class="brand brand-inverse" href="{% url 'login' %}"><span class="brand-mark"><i class="bi bi-bar-chart-line-fill"></i></span><span>hisab<span class="brand-light">track</span></span></a>
+    <div class="auth-story-copy">
+      <div class="eyebrow">A CLEARER VIEW OF YOUR MONEY</div>
+      <h1>Make every<br>decision count.</h1>
+      <p>Your personal and family finances, thoughtfully organized in one secure place.</p>
+      <div class="auth-proof"><i class="bi bi-shield-lock"></i> Private by workspace. Built for real life.</div>
+    </div>
+    <span class="story-orbit orbit-one"></span><span class="story-orbit orbit-two"></span>
+  </section>
+  <section class="auth-main">
+    <div class="auth-form-wrap">
+      <div class="eyebrow">WELCOME BACK</div>
+      <h2>Sign in to HisabTrack</h2>
+      <p class="auth-subtitle">Use your email address or username and the password you chose at signup.</p>
+      {% if form.verification_required %}
+        <div class="alert alert-warning" role="status">Your password is correct, but this account still needs email verification. <a href="{% url 'resend_verification' %}">Resend the verification link</a>, then press “Verify and continue”.</div>
+      {% elif form.errors %}
+        <div class="alert alert-danger" role="alert">We couldn’t sign you in. Check your email or username and the password you chose when creating your account. The verification link only activates your account; it is not your password. If you forgot your password, <a href="{% url 'password_reset' %}">reset it here</a>. If your account is still unverified, <a href="{% url 'resend_verification' %}">resend the verification email</a>.</div>
+      {% endif %}
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field-wrap">
+          <label for="{{ form.username.id_for_label }}">Email or username</label>
+          {{ form.username }}
+        </div>
+        <div class="field-wrap">
+          <div class="label-line"><label for="{{ form.password.id_for_label }}">Password</label><a href="{% url 'password_reset' %}">Forgot password?</a></div>
+          {{ form.password }}
+        </div>
+        <button class="button button-primary auth-submit" type="submit">Sign in <i class="bi bi-arrow-right"></i></button>
+      </form>
+      <div class="auth-foot">New to HisabTrack? <a href="{% url 'signup' %}">Create an account</a></div>
+    </div>
+  </section>
+</main>
+{% endblock %}
